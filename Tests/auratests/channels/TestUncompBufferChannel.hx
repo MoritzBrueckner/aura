@@ -197,6 +197,33 @@ class TestUncompBufferChannel extends utest.Test {
 		Assert.equals(1, sourceFX1.numProcessCalled);
 		Assert.equals(1, sourceFX2.numProcessCalled);
 	}
+
+	function test_onFinishedCalledOnceBufferFinished() {
+		// Regression test for https://github.com/MoritzBrueckner/aura/issues/27
+
+		Assert.isTrue(channelLength > 1); // Precondition of this test, otherwise outBuffer has zero or negative size
+
+		static var onFinishedCalled = false;
+
+		final handle = new UncompBufferChannelHandle(audioChannel);
+		final outBuffer = new AudioBuffer(2, channelLength - 1);
+
+		handle.onFinished(() -> {
+			onFinishedCalled = true;
+		});
+		audioChannel.play(true);
+
+		{
+			audioChannel.nextSamples(outBuffer, 1000);
+			kha.Scheduler.executeFrame();
+			Assert.isFalse(onFinishedCalled);
+		}
+		{
+			audioChannel.nextSamples(outBuffer, 1000);
+			kha.Scheduler.executeFrame();
+			Assert.isTrue(onFinishedCalled);
+		}
+	}
 }
 
 

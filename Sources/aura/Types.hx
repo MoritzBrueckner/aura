@@ -97,14 +97,13 @@ function optionallyWarnAtomicSafety() {
 
 	@:forward
 	@:forwardStatics
-	abstract AtomicInt(cpp.AtomicInt) from Int to Int {
+	abstract AtomicInt(cpp.AtomicInt) {
 		public inline function new(value: Int) {
 			this = value;
 		}
 
-		public inline function toPtr(): cpp.Pointer<cpp.AtomicInt> {
-			final val: cpp.AtomicInt = this; // For some reason, this line is required for correct codegen...
-			return cpp.Pointer.addressOf(val);
+		inline function toPtr(): cpp.Pointer<cpp.AtomicInt> {
+			return cpp.Pointer.addressOf(this);
 		}
 
 		public inline function load(): Int {
@@ -118,56 +117,56 @@ function optionallyWarnAtomicSafety() {
 		}
 
 		// NOTE: add, sub, bitwise ops are not implemented for cpp.AtomicInt
-		@:op(A++) public static inline function inc(a: AtomicInt): Int { return cpp.AtomicInt.atomicInc(a.toPtr()); }
-		@:op(A--) public static inline function dec(a: AtomicInt): Int { return cpp.AtomicInt.atomicDec(a.toPtr()); }
+		@:op(A++) public inline function inc(): Int { return cpp.AtomicInt.atomicInc(abstract.toPtr()); }
+		@:op(A--) public inline function dec(): Int { return cpp.AtomicInt.atomicDec(abstract.toPtr()); }
 	}
 
 #else
 
 	@:forward
 	@:forwardStatics
-	abstract AtomicInt(Int) {
+	abstract AtomicInt({val: Int} /* Indirection via struct needed for tests to avoid compilation error "Abstract 'this' value can only be modified inside an inline function" */) {
 		public inline function new(value: Int) {
 			optionallyWarnAtomicSafety();
-			this = value;
+			this = {val: value};
 		}
 
 		public inline function compareExchange(expected: Int, replacement: Int): Int {
-			final orig = this;
+			final orig = this.val;
 			if (orig == expected) {
-				this = replacement;
+				this.val = replacement;
 			}
 			return orig;
 		}
 
 		public inline function exchange(value: Int): Int {
-			final orig = this;
-			this = value;
+			final orig = this.val;
+			this.val = value;
 			return orig;
 		}
 
 		public inline function load(): Int {
-			return this;
+			return this.val;
 		}
 
 		public inline function store(value: Int): Int {
-			return this = value;
+			return this.val = value;
 		}
 
-		@:op(A + B) public inline function addI(other: Int): Int { final pre = this; this += other; return pre; }
-		@:op(A - B) public inline function subI(other: Int): Int { final pre = this; this -= other; return pre; }
-		@:op(A & B) public inline function andI(other: Int): Int { final pre = this; this &= other; return pre; }
-		@:op(A | B) public inline function  orI(other: Int): Int { final pre = this; this |= other; return pre; }
-		@:op(A ^ B) public inline function xorI(other: Int): Int { final pre = this; this ^= other; return pre; }
+		@:op(A + B) public inline function addI(other: Int): Int { final pre = this.val; this.val += other; return pre; }
+		@:op(A - B) public inline function subI(other: Int): Int { final pre = this.val; this.val -= other; return pre; }
+		@:op(A & B) public inline function andI(other: Int): Int { final pre = this.val; this.val &= other; return pre; }
+		@:op(A | B) public inline function  orI(other: Int): Int { final pre = this.val; this.val |= other; return pre; }
+		@:op(A ^ B) public inline function xorI(other: Int): Int { final pre = this.val; this.val ^= other; return pre; }
 
-		@:op(A + B) public inline function addA(other: AtomicInt): Int { final pre = this; this += other.load(); return pre; }
-		@:op(A - B) public inline function subA(other: AtomicInt): Int { final pre = this; this -= other.load(); return pre; }
-		@:op(A & B) public inline function andA(other: AtomicInt): Int { final pre = this; this &= other.load(); return pre; }
-		@:op(A | B) public inline function  orA(other: AtomicInt): Int { final pre = this; this |= other.load(); return pre; }
-		@:op(A ^ B) public inline function xorA(other: AtomicInt): Int { final pre = this; this ^= other.load(); return pre; }
+		@:op(A + B) public inline function addA(other: AtomicInt): Int { final pre = this.val; this.val += other.load(); return pre; }
+		@:op(A - B) public inline function subA(other: AtomicInt): Int { final pre = this.val; this.val -= other.load(); return pre; }
+		@:op(A & B) public inline function andA(other: AtomicInt): Int { final pre = this.val; this.val &= other.load(); return pre; }
+		@:op(A | B) public inline function  orA(other: AtomicInt): Int { final pre = this.val; this.val |= other.load(); return pre; }
+		@:op(A ^ B) public inline function xorA(other: AtomicInt): Int { final pre = this.val; this.val ^= other.load(); return pre; }
 
-		@:op(A++)   public static inline function inc(a: AtomicInt): Int { return a++; }
-		@:op(A--)   public static inline function dec(a: AtomicInt): Int { return a--; }
+		@:op(A++)   public inline function inc(): Int { return this.val++; }
+		@:op(A--)   public inline function dec(): Int { return this.val--; }
 	}
 
 #end
@@ -186,7 +185,7 @@ function optionallyWarnAtomicSafety() {
 
 	@:forward
 	@:forwardStatics
-	abstract AtomicBool({val: Bool}) { // We need indirection via struct here to not run into compile issues with `this`
+	abstract AtomicBool({val: Bool}) {
 		public inline function new(value: Bool) {
 			optionallyWarnAtomicSafety();
 			this = {val: value};

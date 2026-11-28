@@ -6,6 +6,7 @@ import kha.arrays.Float32Array;
 
 import aura.Types.Balance;
 import aura.channels.UncompBufferResamplingChannel;
+import aura.channels.UncompBufferChannel;
 import aura.dsp.sourcefx.SourceEffect;
 import aura.types.AudioBuffer;
 
@@ -107,6 +108,33 @@ class TestUncompBufferResamplingChannel extends utest.Test {
 
 		// Make sure process is only called once for _all_ channels
 		Assert.equals(1, sourceFX.numProcessCalled);
+	}
+
+	function test_onFinishedCalledOnceBufferFinished() {
+		// Regression test for https://github.com/MoritzBrueckner/aura/issues/27
+
+		Assert.isTrue(channelLength > 1); // Precondition of this test, otherwise outBuffer has zero or negative size
+
+		static var onFinishedCalled = false;
+
+		final handle = new UncompBufferChannelHandle(audioChannel);
+		final outBuffer = new AudioBuffer(2, channelLength - 1);
+
+		handle.onFinished(() -> {
+			onFinishedCalled = true;
+		});
+		audioChannel.play(true);
+
+		{
+			audioChannel.nextSamples(outBuffer, audioChannel.sampleRate);
+			kha.Scheduler.executeFrame();
+			Assert.isFalse(onFinishedCalled);
+		}
+		{
+			audioChannel.nextSamples(outBuffer, audioChannel.sampleRate);
+			kha.Scheduler.executeFrame();
+			Assert.isTrue(onFinishedCalled);
+		}
 	}
 }
 

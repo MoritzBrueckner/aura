@@ -36,19 +36,41 @@ class SwapBuffer {
 
 		this.readerCount = new Vector(ROW_COUNT);
 		for (i in 0...ROW_COUNT) {
-			readerCount[i].store(0);
+			readerCount[i] = new AtomicInt(0);
 		}
 
 		this.newerBuf = new Vector(ROW_COUNT);
 		for (i in 0...ROW_COUNT) {
-			newerBuf[i].store(0);
+			newerBuf[i] = new AtomicInt(0);
 		}
 	}
 
 	public inline function beginRead() {
 		curReadRowIdx = latestWriteRow;
+
 		#if cpp
-			readerCount[curReadRowIdx] = AtomicInt.atomicInc(readerCount[curReadRowIdx].toPtr());
+			/*
+				The following is very ugly but required at the moment due to the
+				hxcpp codegen.
+
+				Accessing an element of haxe.ds.Vector or Array type calls a C++
+				function that returns the item by value instead of a reference,
+				but atomicInc() needs a pointer to the value in the vector/array.
+				Using cpp.Pointer.addressOf(someVectorType[index]) also does not
+				work for this reason, as the index access does not return an
+				L-value to which we could get a pointer.
+
+				There is cpp.Pointer.arrayElem() (wrapping around
+				cpp.Pointer.nativeArrayElem()), which would work in most cases,
+				but cpp.AtomicInt is a typedef for volatile int and arrayElem()
+				wants to convert the pointer to void * which would drop the
+				volatile. This is not allowed in C++ and thus does not compile.
+
+				Therefore, we obtain the pointer ourselves even if this means
+				that we must rely on Haxe/hxcpp internals...
+			*/
+			final ptr: cpp.Pointer<cpp.AtomicInt> = (untyped __cpp__("::cpp::Pointer_obj::addressOf({0}->__unsafe_get({1}))", readerCount.toData(), curReadRowIdx.load()));
+			cpp.AtomicInt.atomicInc(ptr);
 		#else
 			// Put array access in parentheses to make compiler happy in case of HL: "Don't know how to cast i32 to array"
 			(readerCount[curReadRowIdx.load()])++;
@@ -57,7 +79,8 @@ class SwapBuffer {
 
 	public inline function endRead() {
 		#if cpp
-			readerCount[curReadRowIdx] = AtomicInt.atomicDec(readerCount[curReadRowIdx].toPtr());
+			final ptr: cpp.Pointer<cpp.AtomicInt> = (untyped __cpp__("::cpp::Pointer_obj::addressOf({0}->__unsafe_get({1}))", readerCount.toData(), curReadRowIdx.load()));
+			cpp.AtomicInt.atomicDec(ptr);
 		#else
 			(readerCount[curReadRowIdx.load()])--;
 		#end

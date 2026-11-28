@@ -14,6 +14,15 @@ class Main {
 
 			replaceConsoleFunctions();
 
+			/*
+				kha.Scheduler.executeFrame() is called throughout the tests to
+				simulate the advancement of time, but if kha.Scheduler.vsync
+				is true, there is an early return that prevents frame updates
+				if too little time actually advances. To avoid this without any
+				too ugly hacks, just set vsync to false here.
+			*/
+			@:privateAccess kha.Scheduler.vsync = false;
+
 			#if (AURA_ASSERT_LEVEL!="Debug")
 				trace("Warning: Running tests below highest assertion level, some tests might erroneously succeed");
 			#end
