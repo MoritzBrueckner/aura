@@ -23,8 +23,8 @@ class TestMixChannel extends utest.Test {
 
 		final inputHandle = new MixChannelHandle(new MixChannel());
 
-		Assert.isFalse(mixChannel.paused);
-		Assert.isFalse(mixChannel.finished);
+		Assert.isFalse(mixChannel.paused.load());
+		Assert.isFalse(mixChannel.finished.load());
 	}
 
 	function test_isNotPlayable_ifNoInputChannelExists() {

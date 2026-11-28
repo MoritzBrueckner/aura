@@ -47,8 +47,15 @@ async function run() {
 	project.targetOptions.html5.expose += "logToMainProcess: (type, text) => electron.ipcRenderer.send('log-main', type, text),";
 
 	project.addParameter("--no-opt");
-	project.addParameter("--no-inline");
 	project.addParameter('-dce full');
+
+	/*
+		The following currently breaks compilation with stuff like
+		"FractionalDelayLine.hx:75: characters 9-31 : Unrecognized pattern: DSPMessageID.SetDelays"
+		(similar to https://github.com/HaxeFoundation/haxe/issues/12170 and
+		https://github.com/HaxeFoundation/haxe/issues/5236)
+	*/
+	// project.addDefine("no-inline");
 
 	// project.addParameter("--macro nullSafety('aura', Strict)");
 	// project.addParameter("--macro nullSafety('aura', StrictThreaded)");
