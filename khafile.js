@@ -8,7 +8,7 @@ const targetsCPP = ["windows", "linux", "osx"];
 const targetsHTML5 = ["html5", "debug-html5"];
 
 async function addBackends(project) {
-	const isHL = targetsHL.indexOf(Project.platform) >= 0;
+	const isHL = targetsHL.indexOf(Project.platform) >= 0 && process.argv.indexOf("--noproject") == -1;
 
 	if (isHL) {
 		await project.addProject("Backends/hl");
